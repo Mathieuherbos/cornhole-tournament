@@ -176,6 +176,18 @@ body { font-family: var(--font); font-size: 14px; color: var(--text); background
 .o-stat-card .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .05em; }
 
 /* ── BRACKET ── */
+.pool-row { cursor: pointer; transition: background .15s; }
+.pool-row:hover { background: var(--odoo-purple-light) !important; }
+.pool-row.done { background: rgba(40,167,69,0.04); }
+.pool-team-name { font-weight: 500; }
+.pool-team-name.winner { color: var(--odoo-success); font-weight: 600; }
+.pool-vs-cell { color: var(--text-light); text-align: center; font-size: 11px; font-weight: 600; }
+.pool-score-cell { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rank-row.qualified { background: rgba(40,167,69,0.05); }
+.rank-row.qualified:hover { background: rgba(40,167,69,0.1) !important; }
+.rank-pos { font-weight: 700; }
+.rank-pos.top8 { color: var(--odoo-success); }
+
 .bracket-scroll { overflow-x: auto; padding-bottom: 12px; }
 .bracket { display: flex; gap: 0; align-items: flex-start; min-width: max-content; }
 .round-col { display: flex; flex-direction: column; }
@@ -284,6 +296,10 @@ body { font-family: var(--font); font-size: 14px; color: var(--text); background
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         Équipes
       </button>
+      <button class="o-nav-item" onclick="showTab('pools',this)" data-page="Poules">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        Poules
+      </button>
       <button class="o-nav-item" onclick="showTab('bracket',this)" data-page="Bracket">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="10" y1="6.5" x2="14" y2="6.5"/><line x1="10" y1="17.5" x2="14" y2="17.5"/><line x1="6.5" y1="10" x2="6.5" y2="14"/><line x1="17.5" y1="10" x2="17.5" y2="14"/></svg>
         Bracket
@@ -313,6 +329,9 @@ body { font-family: var(--font); font-size: 14px; color: var(--text); background
     <div class="mobile-tabs">
       <button class="mobile-tab active" onclick="showTab('register',this)" data-page="Équipes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Équipes
+      </button>
+      <button class="mobile-tab" onclick="showTab('pools',this)" data-page="Poules">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>Poules
       </button>
       <button class="mobile-tab" onclick="showTab('bracket',this)" data-page="Bracket">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/></svg>Bracket
@@ -388,17 +407,61 @@ body { font-family: var(--font); font-size: 14px; color: var(--text); background
         </div>
       </div>
 
+      <!-- ═══ TAB POOLS ═══ -->
+      <div id="tab-pools" class="section">
+        <div id="pools-loading" class="o-loading"><div class="o-spinner"></div>Chargement...</div>
+        <div id="pools-no-data" style="display:none" class="o-empty"><span class="o-empty-icon">🎯</span><p>Les matchs de poule seront générés par l'admin une fois les inscriptions fermées.</p></div>
+        <div id="pools-content" style="display:none">
+          <div class="o-stats" id="pools-metrics"></div>
+
+          <div class="o-card" style="margin-bottom:16px">
+            <div class="o-card-header">
+              <div class="o-card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Matchs de poule <span style="color:var(--text-muted);font-weight:400;font-size:12px">(premier à 11)</span>
+              </div>
+              <span id="pools-admin-hint" style="display:none" class="o-badge o-badge-purple">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Cliquer sur un match pour saisir le score
+              </span>
+            </div>
+            <div id="pools-matches-wrapper" class="o-card-body" style="padding:12px">
+              <table class="o-list" id="pools-matches-table">
+                <thead><tr><th class="col-num">#</th><th>Équipe A</th><th></th><th>Équipe B</th><th>Score</th><th>Statut</th></tr></thead>
+                <tbody id="pools-matches-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="o-card">
+            <div class="o-card-header">
+              <div class="o-card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Classement
+              </div>
+              <span id="pools-rank-hint" class="o-badge o-badge-info" style="display:none">Top 8 qualifiés pour les quarts</span>
+            </div>
+            <div class="o-card-body" style="padding:12px">
+              <table class="o-list" id="pools-ranking-table">
+                <thead><tr><th class="col-num">#</th><th>Équipe</th><th style="text-align:center">J</th><th style="text-align:center">V</th><th style="text-align:center">D</th><th style="text-align:center">Pts +</th><th style="text-align:center">Pts -</th><th style="text-align:center">Diff</th><th>Qualif.</th></tr></thead>
+                <tbody id="pools-ranking-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ═══ TAB BRACKET ═══ -->
       <div id="tab-bracket" class="section">
         <div id="bracket-loading" class="o-loading"><div class="o-spinner"></div>Chargement...</div>
-        <div id="bracket-no-data" style="display:none" class="o-empty"><span class="o-empty-icon">🏆</span><p>Le bracket sera généré par l'admin une fois les inscriptions fermées.</p></div>
+        <div id="bracket-no-data" style="display:none" class="o-empty"><span class="o-empty-icon">🏆</span><p>Le bracket sera généré par l'admin une fois les poules terminées.</p></div>
         <div id="bracket-content" style="display:none">
           <div class="o-stats" id="bracket-metrics"></div>
           <div class="o-card">
             <div class="o-card-header">
               <div class="o-card-title">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                Tableau des matchs
+                Tableau des matchs <span style="color:var(--text-muted);font-weight:400;font-size:12px">(élimination directe, premier à 21)</span>
               </div>
               <span id="bracket-admin-hint" style="display:none" class="o-badge o-badge-purple">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -411,6 +474,7 @@ body { font-family: var(--font); font-size: 14px; color: var(--text); background
           </div>
         </div>
       </div>
+
 
       <!-- ═══ TAB PODIUM ═══ -->
       <div id="tab-podium" class="section">
@@ -450,18 +514,27 @@ body { font-family: var(--font); font-size: 14px; color: var(--text); background
               <div id="admin-status-msg" class="o-alert o-alert-info" style="margin-bottom:16px"></div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
                 <button class="btn btn-secondary" id="btn-toggle-reg" onclick="toggleRegistration()">🔒 Fermer les inscriptions</button>
+                <button class="btn btn-primary" id="btn-gen-pools" onclick="generatePools()" style="display:none">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                  Générer les poules
+                </button>
                 <button class="btn btn-primary" id="btn-gen-bracket" onclick="generateBracket()" style="display:none">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                  Générer le bracket
+                  Générer le bracket (top 8)
                 </button>
                 <button class="btn btn-danger btn-sm" onclick="resetTournament()">🗑 Réinitialiser</button>
               </div>
             </div>
           </div>
 
+          <div class="o-card" id="admin-pools-hint" style="display:none;margin-bottom:16px">
+            <div class="o-card-header"><div class="o-card-title">🎯 Saisir les scores de poule</div></div>
+            <div class="o-card-body"><p style="font-size:13px;color:var(--text-muted)">Va dans l'onglet <strong style="color:var(--text)">Poules</strong> et clique sur un match pour saisir le score (premier à 11). Le classement se met à jour automatiquement.</p></div>
+          </div>
+
           <div class="o-card" id="admin-bracket-hint" style="display:none;margin-bottom:16px">
-            <div class="o-card-header"><div class="o-card-title">🎯 Saisir les scores</div></div>
-            <div class="o-card-body"><p style="font-size:13px;color:var(--text-muted)">Va dans l'onglet <strong style="color:var(--text)">Bracket</strong> et clique sur un match pour saisir le score. Les résultats se propagent automatiquement.</p></div>
+            <div class="o-card-header"><div class="o-card-title">🎯 Saisir les scores du bracket</div></div>
+            <div class="o-card-body"><p style="font-size:13px;color:var(--text-muted)">Va dans l'onglet <strong style="color:var(--text)">Bracket</strong> et clique sur un match pour saisir le score (premier à 21). Les résultats se propagent automatiquement.</p></div>
           </div>
 
           <div class="o-card">
@@ -522,8 +595,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "459078318079",
   appId: "1:459078318079:web:9411f8c970d70d663599ca"
 };
-const ADMIN_PASSWORD = "cornhole2026"; // ← CHANGE CE MOT DE PASSE
-const TOURNAMENT_NAME = "Tournoi Cornhole Juin 2026"; // ← NOM AFFICHÉ
+const ADMIN_PASSWORD = "cornhole2025"; // ← CHANGE CE MOT DE PASSE
+const TOURNAMENT_NAME = "Tournoi Cornhole 2025"; // ← NOM AFFICHÉ
 // ════════════════════════════════════════════
 
 document.getElementById('nav-title').textContent = TOURNAMENT_NAME;
@@ -534,8 +607,10 @@ catch(e) { console.error('Firebase:', e); }
 
 let isAdmin = false;
 let currentMatchId = null;
+let currentMatchType = 'bracket';
 let teamsCache = [];
 let bracketCache = null;
+let poolsCache = null;
 let settingsCache = {};
 
 // ── TABS ──
@@ -550,6 +625,7 @@ function showTab(name, btn) {
     document.querySelectorAll('[data-page="'+page+'"]').forEach(el => el.classList.add('active'));
     document.getElementById('breadcrumb-current').textContent = page;
   }
+  if (name === 'pools') renderPoolsUI();
   if (name === 'bracket') renderBracketUI();
   if (name === 'podium') renderPodium();
 }
@@ -560,10 +636,16 @@ db && db.collection('teams').orderBy('createdAt').onSnapshot(snap => {
   renderTeams();
   if (isAdmin) renderAdminTeams();
 });
+db && db.collection('tournament').doc('pools').onSnapshot(snap => {
+  poolsCache = snap.exists ? snap.data() : null;
+  if (document.getElementById('tab-pools').classList.contains('active')) renderPoolsUI();
+  if (isAdmin) applySettings();
+});
 db && db.collection('tournament').doc('bracket').onSnapshot(snap => {
   bracketCache = snap.exists ? snap.data() : null;
   if (document.getElementById('tab-bracket').classList.contains('active')) renderBracketUI();
   if (document.getElementById('tab-podium').classList.contains('active')) renderPodium();
+  if (isAdmin) applySettings();
 });
 db && db.collection('tournament').doc('settings').onSnapshot(snap => {
   settingsCache = snap.exists ? snap.data() : {};
@@ -579,21 +661,48 @@ function applySettings() {
     const btn = document.getElementById('btn-toggle-reg');
     btn.textContent = closed ? '✅ Ouvrir les inscriptions' : '🔒 Fermer les inscriptions';
     btn.className = 'btn ' + (closed ? 'btn-success' : 'btn-secondary');
-    document.getElementById('btn-gen-bracket').style.display = (closed && !bracketCache) ? 'inline-flex' : 'none';
-    document.getElementById('admin-bracket-hint').style.display = bracketCache ? 'block' : 'none';
-    const msg = document.getElementById('admin-status-msg');
+
     const n = teamsCache.length;
+    const msg = document.getElementById('admin-status-msg');
+    const btnPools = document.getElementById('btn-gen-pools');
+    const btnBracket = document.getElementById('btn-gen-bracket');
+    const poolsHint = document.getElementById('admin-pools-hint');
+    const bracketHint = document.getElementById('admin-bracket-hint');
+
+    btnPools.style.display = 'none';
+    btnBracket.style.display = 'none';
+    poolsHint.style.display = 'none';
+    bracketHint.style.display = 'none';
+
     if (!closed) {
       msg.innerHTML = `📝 Phase d'inscription ouverte — <strong>${n}</strong> équipe${n > 1 ? 's' : ''} inscrite${n > 1 ? 's' : ''}`;
       msg.className = 'o-alert o-alert-info';
-    } else if (closed && !bracketCache) {
-      msg.innerHTML = `🔒 Inscriptions fermées (${n} équipes). <strong>Génère le bracket !</strong>`;
+    } else if (closed && !poolsCache) {
+      msg.innerHTML = `🔒 Inscriptions fermées (${n} équipes). <strong>Génère les matchs de poule !</strong>`;
       msg.className = 'o-alert o-alert-warning';
+      btnPools.style.display = 'inline-flex';
+    } else if (poolsCache && !allPoolsPlayed()) {
+      const played = Object.values(poolsCache.matches).filter(m => m.winner).length;
+      const total = Object.values(poolsCache.matches).length;
+      msg.innerHTML = `🎯 Phase de poules en cours — <strong>${played}/${total}</strong> matchs joués`;
+      msg.className = 'o-alert o-alert-info';
+      poolsHint.style.display = 'block';
+    } else if (poolsCache && allPoolsPlayed() && !bracketCache) {
+      msg.innerHTML = `✅ Poules terminées ! <strong>Génère le bracket (top 8) !</strong>`;
+      msg.className = 'o-alert o-alert-warning';
+      btnBracket.style.display = 'inline-flex';
+      poolsHint.style.display = 'block';
     } else {
       msg.innerHTML = `🏆 Tournoi en cours ! Clique sur un match dans l'onglet <strong>Bracket</strong> pour saisir les scores.`;
       msg.className = 'o-alert o-alert-success';
+      bracketHint.style.display = 'block';
     }
   }
+}
+
+function allPoolsPlayed() {
+  if (!poolsCache) return false;
+  return Object.values(poolsCache.matches).every(m => m.winner !== null);
 }
 
 // ── TEAMS ──
@@ -633,17 +742,190 @@ async function addTeam() {
   } catch(e) { showErr(err, 'Erreur : ' + e.message); }
 }
 
+// ── POOLS ──
+async function generatePools() {
+  if (teamsCache.length < 3) { alert('Il faut au moins 3 équipes pour des poules.'); return; }
+  if (!confirm(`Générer les matchs de poule pour ${teamsCache.length} équipes ? Chaque équipe jouera 2 matchs (premier à 11). Tirage aléatoire.`)) return;
+
+  // Build a list where each team appears exactly twice (2 pool matches per team),
+  // then randomly pair them up while avoiding a team facing itself twice in a row when possible.
+  const teamIds = teamsCache.map(t => t.id);
+  let slots = [];
+  teamIds.forEach(id => { slots.push(id); slots.push(id); });
+
+  let pairs = null;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const shuffled = [...slots].sort(() => Math.random() - .5);
+    const candidate = [];
+    let ok = true;
+    const used = [...shuffled];
+    // Greedy pairing avoiding self-pairs
+    const pool = [...shuffled];
+    const tempPairs = [];
+    while (pool.length > 0) {
+      const a = pool.shift();
+      let idx = pool.findIndex(x => x !== a);
+      if (idx === -1) { ok = false; break; }
+      const b = pool.splice(idx, 1)[0];
+      tempPairs.push([a, b]);
+    }
+    if (ok) { pairs = tempPairs; break; }
+  }
+  if (!pairs) { alert('Impossible de générer un tirage équilibré, réessaie.'); return; }
+
+  const matches = {};
+  pairs.forEach((pair, i) => {
+    const t1 = teamsCache.find(t => t.id === pair[0]);
+    const t2 = teamsCache.find(t => t.id === pair[1]);
+    const mid = `p${i}`;
+    matches[mid] = {
+      id: mid, idx: i,
+      t1: { id: t1.id, name: t1.name, p1: t1.p1, p2: t1.p2 },
+      t2: { id: t2.id, name: t2.name, p1: t2.p1, p2: t2.p2 },
+      score1: null, score2: null, winner: null, loser: null
+    };
+  });
+
+  const data = { matches, createdAt: new Date().toISOString() };
+  await db.collection('tournament').doc('pools').set(data);
+  alert('Matchs de poule générés ! 🎯 Va dans l\'onglet Poules pour saisir les scores.');
+}
+
+function computePoolRanking() {
+  if (!poolsCache) return [];
+  const stats = {};
+  teamsCache.forEach(t => { stats[t.id] = { team: t, played: 0, wins: 0, losses: 0, ptsFor: 0, ptsAgainst: 0 }; });
+  Object.values(poolsCache.matches).forEach(m => {
+    if (!stats[m.t1.id] || !stats[m.t2.id]) return;
+    if (m.score1 === null || m.score2 === null) return;
+    stats[m.t1.id].played++; stats[m.t2.id].played++;
+    stats[m.t1.id].ptsFor += m.score1; stats[m.t1.id].ptsAgainst += m.score2;
+    stats[m.t2.id].ptsFor += m.score2; stats[m.t2.id].ptsAgainst += m.score1;
+    if (m.winner) {
+      if (m.winner.id === m.t1.id) { stats[m.t1.id].wins++; stats[m.t2.id].losses++; }
+      else { stats[m.t2.id].wins++; stats[m.t1.id].losses++; }
+    }
+  });
+  const arr = Object.values(stats).map(s => ({ ...s, diff: s.ptsFor - s.ptsAgainst }));
+  arr.sort((a, b) => b.wins - a.wins || b.diff - a.diff || b.ptsFor - a.ptsFor);
+  return arr;
+}
+
+function renderPoolsUI() {
+  document.getElementById('pools-loading').style.display = 'none';
+  if (!poolsCache) { document.getElementById('pools-no-data').style.display = 'block'; document.getElementById('pools-content').style.display = 'none'; return; }
+  document.getElementById('pools-no-data').style.display = 'none';
+  document.getElementById('pools-content').style.display = 'block';
+  document.getElementById('pools-admin-hint').style.display = isAdmin ? 'inline-flex' : 'none';
+
+  const matches = Object.values(poolsCache.matches).sort((a, b) => a.idx - b.idx);
+  const played = matches.filter(m => m.winner).length;
+
+  document.getElementById('pools-metrics').innerHTML = `
+    <div class="o-stat-card"><div class="stat-val">${teamsCache.length}</div><div class="stat-lbl">Équipes</div></div>
+    <div class="o-stat-card"><div class="stat-val">${matches.length}</div><div class="stat-lbl">Matchs</div></div>
+    <div class="o-stat-card"><div class="stat-val">${played}</div><div class="stat-lbl">Joués</div></div>
+    <div class="o-stat-card"><div class="stat-val">${matches.length - played}</div><div class="stat-lbl">Restants</div></div>`;
+
+  const tbody = document.getElementById('pools-matches-tbody');
+  tbody.innerHTML = matches.map(m => {
+    const done = m.winner !== null;
+    const t1cls = done ? (m.winner.id === m.t1.id ? 'pool-team-name winner' : 'pool-team-name') : 'pool-team-name';
+    const t2cls = done ? (m.winner.id === m.t2.id ? 'pool-team-name winner' : 'pool-team-name') : 'pool-team-name';
+    const scoreTxt = done ? `${m.score1} – ${m.score2}` : '—';
+    const statusBadge = done ? '<span class="o-badge o-badge-success">✓ Joué</span>' : '<span class="o-badge o-badge-muted">À jouer</span>';
+    const clickable = isAdmin ? `onclick="openPoolScoreModal('${m.id}')"` : '';
+    return `<tr class="pool-row ${done ? 'done' : ''}" ${clickable}>
+      <td class="col-num">${m.idx + 1}</td>
+      <td><span class="${t1cls}">${esc(m.t1.name)}</span></td>
+      <td class="pool-vs-cell">VS</td>
+      <td><span class="${t2cls}">${esc(m.t2.name)}</span></td>
+      <td class="pool-score-cell">${scoreTxt}</td>
+      <td>${statusBadge}</td>
+    </tr>`;
+  }).join('');
+
+  const ranking = computePoolRanking();
+  const allPlayed = allPoolsPlayed();
+  document.getElementById('pools-rank-hint').style.display = allPlayed ? 'inline-flex' : 'none';
+  const tbodyR = document.getElementById('pools-ranking-tbody');
+  tbodyR.innerHTML = ranking.map((r, i) => {
+    const isTop8 = i < 8;
+    return `<tr class="rank-row ${isTop8 && allPlayed ? 'qualified' : ''}">
+      <td class="col-num"><span class="rank-pos ${isTop8 ? 'top8' : ''}">${i + 1}</span></td>
+      <td><strong>${esc(r.team.name)}</strong><div style="font-size:11px;color:var(--text-muted)">${esc(r.team.p1)} &amp; ${esc(r.team.p2)}</div></td>
+      <td style="text-align:center">${r.played}</td>
+      <td style="text-align:center;color:var(--odoo-success);font-weight:600">${r.wins}</td>
+      <td style="text-align:center;color:var(--odoo-danger)">${r.losses}</td>
+      <td style="text-align:center">${r.ptsFor}</td>
+      <td style="text-align:center">${r.ptsAgainst}</td>
+      <td style="text-align:center;font-weight:600">${r.diff > 0 ? '+' : ''}${r.diff}</td>
+      <td>${isTop8 && allPlayed ? '<span class="o-badge o-badge-success">✓ Qualifié</span>' : (isTop8 ? '<span class="o-badge o-badge-info">En cours</span>' : '')}</td>
+    </tr>`;
+  }).join('');
+}
+
+function openPoolScoreModal(mid) {
+  if (!isAdmin) return;
+  currentMatchId = mid;
+  currentMatchType = 'pool';
+  const m = poolsCache.matches[mid];
+  document.getElementById('modal-round').textContent = `Match de poule #${m.idx + 1}`;
+  document.getElementById('modal-vs').textContent = m.t1.name + ' vs ' + m.t2.name + ' — premier à 11';
+  document.getElementById('modal-t1-name').textContent = m.t1.name;
+  document.getElementById('modal-t2-name').textContent = m.t2.name;
+  document.getElementById('sc1').value = m.score1 !== null ? m.score1 : '';
+  document.getElementById('sc2').value = m.score2 !== null ? m.score2 : '';
+  document.getElementById('modal-err').style.display = 'none';
+  document.getElementById('score-overlay').style.display = 'flex';
+  document.getElementById('sc1').focus();
+}
+
+async function saveScore() {
+  if (currentMatchType === 'pool') return savePoolScoreInternal();
+  return saveBracketScoreInternal();
+}
+
+async function savePoolScoreInternal() {
+  const s1 = parseInt(document.getElementById('sc1').value), s2 = parseInt(document.getElementById('sc2').value);
+  const err = document.getElementById('modal-err');
+  err.style.display = 'none';
+  if (isNaN(s1) || isNaN(s2) || s1 < 0 || s2 < 0) { showErr(err, 'Scores invalides.'); return; }
+  if (s1 === s2) { showErr(err, 'Pas d\'égalité possible. Modifie les scores.'); return; }
+  const data = JSON.parse(JSON.stringify(poolsCache));
+  const m = data.matches[currentMatchId];
+  m.score1 = s1; m.score2 = s2;
+  m.winner = s1 > s2 ? m.t1 : m.t2;
+  m.loser = s1 > s2 ? m.t2 : m.t1;
+  await db.collection('tournament').doc('pools').set(data);
+  document.getElementById('score-overlay').style.display = 'none';
+}
+
 // ── BRACKET ──
 function nextPow2(n) { let p = 1; while (p < n) p *= 2; return p; }
 
 async function generateBracket() {
-  if (teamsCache.length < 2) { alert('Il faut au moins 2 équipes.'); return; }
-  if (!confirm(`Générer le bracket avec ${teamsCache.length} équipes ?`)) return;
-  const shuffled = [...teamsCache].sort(() => Math.random() - .5);
-  const size = nextPow2(shuffled.length);
-  const byes = size - shuffled.length;
-  const seeded = [...shuffled];
-  for (let i = 0; i < byes; i++) seeded.push(null);
+  const ranking = computePoolRanking();
+  if (ranking.length < 2) { alert('Pas assez d\'équipes classées.'); return; }
+  const qualifiedCount = Math.min(8, ranking.length);
+  const top = ranking.slice(0, qualifiedCount).map(r => ({ id: r.team.id, name: r.team.name, p1: r.team.p1, p2: r.team.p2 }));
+  if (!confirm(`Générer le bracket avec le top ${qualifiedCount} des poules ?`)) return;
+
+  // Cross seeding: 1v8, 2v7, 3v6, 4v5, etc.
+  const size = nextPow2(top.length);
+  const seeded = new Array(size).fill(null);
+  // Standard bracket seeding order for cross-matching
+  function seedOrder(n) {
+    if (n === 1) return [0];
+    const prev = seedOrder(n / 2);
+    const out = [];
+    prev.forEach(p => { out.push(p); out.push(n - 1 - p); });
+    return out;
+  }
+  const order = seedOrder(size);
+  order.forEach((seedIdx, slot) => { seeded[slot] = top[seedIdx] !== undefined ? top[seedIdx] : null; });
+
+  const byes = size - top.length;
   const rounds = Math.log2(size);
   const data = { teams: seeded, size, byes, rounds, matches: {}, champion: null, createdAt: new Date().toISOString() };
   let prevIds = [];
@@ -744,10 +1026,11 @@ function buildCard(m, r, total) {
 function openScoreModal(mid) {
   if (!isAdmin) return;
   currentMatchId = mid;
+  currentMatchType = 'bracket';
   const b = bracketCache, m = b.matches[mid], total = b.rounds;
   const rname = mid === 'small-final' ? 'Petite finale' : getRoundName(m.round, total);
   document.getElementById('modal-round').textContent = rname;
-  document.getElementById('modal-vs').textContent = m.t1.name + ' vs ' + m.t2.name;
+  document.getElementById('modal-vs').textContent = m.t1.name + ' vs ' + m.t2.name + ' — premier à 21';
   document.getElementById('modal-t1-name').textContent = m.t1.name;
   document.getElementById('modal-t2-name').textContent = m.t2.name;
   document.getElementById('sc1').value = m.score1 !== null ? m.score1 : '';
@@ -758,7 +1041,7 @@ function openScoreModal(mid) {
 }
 function closeScoreModal(e) { if (e.target === document.getElementById('score-overlay')) document.getElementById('score-overlay').style.display = 'none'; }
 
-async function saveScore() {
+async function saveBracketScoreInternal() {
   const s1 = parseInt(document.getElementById('sc1').value), s2 = parseInt(document.getElementById('sc2').value);
   const err = document.getElementById('modal-err');
   err.style.display = 'none';
@@ -834,22 +1117,28 @@ function renderAdminTeams() {
   const tbody = document.getElementById('admin-teams-tbody');
   if (n === 0) { empty.style.display = 'block'; table.style.display = 'none'; return; }
   empty.style.display = 'none'; table.style.display = 'table';
+  const locked = !!poolsCache;
   tbody.innerHTML = teamsCache.map((t, i) => `
     <tr>
       <td class="col-num">${i + 1}</td>
       <td><strong>${esc(t.name)}</strong></td>
       <td style="color:var(--text-muted)">${esc(t.p1)} &amp; ${esc(t.p2)}</td>
-      <td class="col-actions"><button class="btn btn-danger btn-sm" onclick="deleteTeam('${t.id}')">Supprimer</button></td>
+      <td class="col-actions">${locked ? '<span class="o-badge o-badge-muted">Verrouillé</span>' : `<button class="btn btn-danger btn-sm" onclick="deleteTeam('${t.id}')">Supprimer</button>`}</td>
     </tr>`).join('');
 }
 
-async function deleteTeam(id) { if (!confirm('Supprimer cette équipe ?')) return; await db.collection('teams').doc(id).delete(); }
+async function deleteTeam(id) {
+  if (poolsCache) { alert('Impossible de supprimer une équipe : les poules sont déjà générées.'); return; }
+  if (!confirm('Supprimer cette équipe ?')) return;
+  await db.collection('teams').doc(id).delete();
+}
 async function toggleRegistration() { const closed = !!settingsCache.registrationClosed; await db.collection('tournament').doc('settings').set({ registrationClosed: !closed }, { merge: true }); }
 async function resetTournament() {
   if (!confirm('⚠️ Réinitialiser TOUT le tournoi ? Irréversible.')) return;
   if (!confirm('Dernière confirmation ?')) return;
   const batch = db.batch();
   teamsCache.forEach(t => batch.delete(db.collection('teams').doc(t.id)));
+  batch.delete(db.collection('tournament').doc('pools'));
   batch.delete(db.collection('tournament').doc('bracket'));
   batch.set(db.collection('tournament').doc('settings'), { registrationClosed: false });
   await batch.commit();
